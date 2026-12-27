@@ -134,6 +134,29 @@ namespace HsMod
                 if (!sections.Contains(entry.Section))
                     sections.Add(entry.Section);
             }
+            // The diagnostic plugin owns and persists its settings. Display the same
+            // ConfigEntry objects so changes in this menu take effect immediately.
+            if (BepInEx.Bootstrap.Chainloader.PluginInfos.TryGetValue("local.battlegrounds.diagnostics", out var diagnostics)
+                && diagnostics.Instance != null)
+            {
+                var property = diagnostics.Instance.GetType().GetProperty("TraceSettings", BindingFlags.Public | BindingFlags.Instance);
+                if (property?.GetValue(diagnostics.Instance) is IEnumerable<ConfigEntryBase> traceSettings)
+                {
+                    foreach (var config in traceSettings)
+                    {
+                        if (config == null) continue;
+                        allEntries.Add(new Entry
+                        {
+                            FieldName = "diagnostics." + config.Definition.Key,
+                            Config = config,
+                            Name = config.Definition.Key,
+                            Section = config.Definition.Section,
+                            Description = config.Description?.Description ?? ""
+                        });
+                        if (!sections.Contains(config.Definition.Section)) sections.Add(config.Definition.Section);
+                    }
+                }
+            }
             if (string.IsNullOrEmpty(selectedSection) || !sections.Contains(selectedSection))
                 selectedSection = sections.FirstOrDefault() ?? "";
         }
